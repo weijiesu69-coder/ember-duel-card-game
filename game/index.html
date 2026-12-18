@@ -1,0 +1,137 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember Duel — a tiny card battler</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:radial-gradient(1100px 650px at 50% -10%,#8a3520,#2b120e 55%,#140806);color:#ffe9d2;min-height:100vh;overflow-x:hidden}
+.embers{position:fixed;inset:0;pointer-events:none;opacity:.8}
+.wrap{max-width:1080px;margin:0 auto;padding:16px 14px 26px;position:relative}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(26px,5vw,36px);letter-spacing:1px;text-shadow:0 3px 16px rgba(255,140,60,.5)}
+.life{background:rgba(0,0,0,.38);border:1px solid #ffb37a66;border-radius:999px;padding:7px 16px;font-size:16px}.life b{color:#ffd166}
+.bar{height:9px;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff7847,#ffd166);transition:width .5s}
+.zone{margin:12px 0}.label{opacity:.88;letter-spacing:2px;text-transform:uppercase;font-size:12px;margin-bottom:8px;text-align:center}
+.hand{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;min-height:168px}
+.card{width:128px;height:168px;border-radius:14px;padding:10px;position:relative;box-shadow:0 10px 24px rgba(0,0,0,.45);transition:.18s;user-select:none}
+.card.playable{cursor:pointer}.card.playable:hover,.card.playable:focus{transform:translateY(-12px) rotate(-1.5deg);outline:3px solid #ffd166}
+.card.dim{opacity:.42;filter:saturate(.5)}.table .card.dim{opacity:1;filter:none}
+.cost{position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:50%;background:#2b6cb0;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.suit{position:absolute;top:8px;right:10px;font-size:20px}.art{font-size:50px;text-align:center;margin:20px 0 2px}
+.name{text-align:center;font-weight:bold;font-size:15px;line-height:1.15}.tag{text-align:center;font-size:11px;opacity:.75;margin-top:2px}
+.stats{display:flex;justify-content:space-between;margin-top:6px;font-size:17px}.atk{color:#c53030;font-weight:bold}.hp{color:#276749;font-weight:bold}
+.back{background:repeating-linear-gradient(45deg,#5b21b6,#5b21b6 10px,#4c1d95 10px,#4c1d95 20px);border:3px solid #c4b5fd;display:flex;align-items:center;justify-content:center;font-size:44px}
+.table{background:rgba(255,233,210,.07);border:1px dashed #ffb37a77;border-radius:18px;padding:14px;text-align:center;min-height:118px}
+#log{font-size:clamp(16px,2.6vw,19px);min-height:26px}
+.btn{background:linear-gradient(145deg,#ffd166,#ffb84d);color:#431407;border:0;border-radius:999px;padding:12px 30px;font-size:17px;font-weight:bold;cursor:pointer;font-family:inherit;box-shadow:0 6px 18px rgba(255,150,60,.35)}
+.btn:hover{filter:brightness(1.08)}.btn.ghost{background:transparent;color:#ffd166;border:2px solid #ffd16688;box-shadow:none}
+.overlay{position:fixed;inset:0;background:rgba(10,4,2,.84);display:flex;align-items:center;justify-content:center;z-index:5;padding:16px}
+.panel{text-align:center;max-width:600px;padding:30px}.panel h2{font-size:clamp(40px,9vw,58px);margin:0 0 8px;color:#ffd166;text-shadow:0 4px 24px rgba(255,140,60,.6)}
+.panel p{font-size:17px;line-height:1.55}.hidden{display:none!important}
+.diff{display:flex;gap:10px;justify-content:center;margin:16px 0;flex-wrap:wrap}
+.diff button{padding:10px 20px;border-radius:999px;border:2px solid #ffb37a88;background:transparent;color:#ffe9d2;cursor:pointer;font-family:inherit;font-size:16px}
+.diff button.on{background:#ffd166;color:#431407;font-weight:bold;border-color:#ffd166}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.pop{animation:pop .45s}@keyframes pop{40%{transform:scale(1.12) rotate(2deg)}}
+.dmg{position:absolute;font-size:30px;font-weight:bold;color:#ff5a3c;text-shadow:0 2px 8px #000;animation:rise 1s forwards;pointer-events:none;z-index:4}
+@keyframes rise{to{transform:translateY(-56px);opacity:0}}
+.confetti{position:fixed;top:-10px;width:9px;height:14px;z-index:9;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media(max-width:640px){.card{width:96px;height:132px;padding:7px}.art{font-size:36px;margin:16px 0 0}.name{font-size:12px}.hand{min-height:132px;gap:8px}.stats{font-size:14px}}
+</style></head><body>
+<canvas class="embers" id="embers"></canvas>
+<div class="overlay" id="title"><div class="panel"><h2>🔥 Ember Duel</h2>
+<p>Outplay the Ember Warden. Each turn you gain energy — play a card (click, tap, or keys 1–5) and it clashes with the Warden's hidden card. Higher attack wins the clash and deals the difference to the loser's life. <b>♥ hearts heal you</b> when they win, <b>♦ diamonds draw</b> an extra card, and winning streaks build a <b>combo bonus</b>. First to drop the other to 0 life wins!</p>
+<div class="diff" id="diff"><button data-d="easy">🌱 Easy</button><button data-d="normal" class="on">⭐ Normal</button><button data-d="hard">🔥 Hard</button></div>
+<button class="btn" id="start">Start duel</button>
+<p style="opacity:.8;font-size:14px" id="record"></p></div></div>
+<div class="overlay hidden" id="end"><div class="panel"><h2 id="endTitle"></h2><p id="endText"></p>
+<button class="btn" id="again">Play again</button> <button class="btn ghost" id="menu">Change difficulty</button></div></div>
+<div class="wrap">
+<div class="top"><h1>🔥 Ember Duel</h1>
+<div class="life">Warden <b id="oppLife">20</b><div class="bar"><i id="oppBar" style="width:100%"></i></div></div>
+<div class="life">You <b id="myLife">20</b><div class="bar"><i id="myBar" style="width:100%"></i></div></div>
+<div class="life">⚡ <b id="energy">3</b> · Turn <b id="turn">1</b> · Combo <b id="combo">×0</b></div></div>
+<div class="zone"><div class="label">Opponent's hand — the Ember Warden</div><div class="hand" id="oppHand"></div></div>
+<div class="table"><div id="log">Choose a card to clash.</div><div class="hand" id="arena" style="min-height:0;margin-top:8px"></div></div>
+<div class="zone"><div class="label">Your hand — click a card, or press 1–5</div><div class="hand" id="myHand"></div></div>
+</div>
+<script>
+const SUITS=[["♠","#2d3748",""], ["♥","#c53030","heals on win"],["♦","#b7791f","draws on win"],["♣","#276749",""]];
+const FACES=[["Spark Imp","👺"],["Cinder Fox","🦊"],["Ember Knight","🛡️"],["Ash Dragon","🐉"],["Flame Witch","🧙"],["Coal Golem","🗿"],["Pyre Phoenix","🦅"],["Smoke Serpent","🐍"],["Lava Turtle","🐢"],["Ember Owl","🦉"]];
+const DIFF={easy:{opp:16,bonus:0,label:"Easy"},normal:{opp:20,bonus:0,label:"Normal"},hard:{opp:26,bonus:1,label:"Hard"}};
+let diff="normal",myLife,oppLife,maxMy,maxOpp,energy,turn,myHand,oppHand,busy,combo;
+const $=id=>document.getElementById(id);
+// seeded RNG for screenshots (?seed=)
+let seed=parseInt(new URLSearchParams(location.search).get("seed"))||0;
+function rnd(){if(seed){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}return Math.random()}
+// floating embers
+const cv=$("embers"),ctx=cv.getContext("2d");let parts=[];
+function sizeCv(){cv.width=innerWidth;cv.height=innerHeight}sizeCv();addEventListener("resize",sizeCv);
+for(let i=0;i<55;i++)parts.push({x:Math.random(),y:Math.random(),s:Math.random()*2.2+.6,v:Math.random()*.0007+.00025});
+(function loop(){ctx.clearRect(0,0,cv.width,cv.height);parts.forEach(p=>{p.y-=p.v;if(p.y<0){p.y=1;p.x=Math.random()}ctx.fillStyle="rgba(255,170,80,.75)";ctx.beginPath();ctx.arc(p.x*cv.width,p.y*cv.height,p.s,0,7);ctx.fill()});requestAnimationFrame(loop)})();
+// tiny WebAudio blips (no files)
+let AC=null;function beep(f,d=.12,type="sine",g=.06){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),gn=AC.createGain();o.type=type;o.frequency.value=f;gn.gain.setValueAtTime(g,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(gn).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function draw(foe){const f=FACES[Math.floor(rnd()*FACES.length)],s=SUITS[Math.floor(rnd()*4)];
+ const cost=1+Math.floor(rnd()*5);
+ return{name:f[0],art:f[1],suit:s[0],color:s[1],tag:s[2],cost,atk:cost+Math.floor(rnd()*4)+(foe?DIFF[diff].bonus:0),hp:2+Math.floor(rnd()*6)}}
+function cardHTML(c,playable,i){return `<div class="card ${playable?'playable':'dim'}" data-i="${i}" tabindex="${playable?0:-1}" role="button" aria-label="${c.name}, attack ${c.atk}, cost ${c.cost}" style="background:linear-gradient(160deg,#fff7e6,#ffe0b2);color:#431407">
+<div class="cost">${c.cost}</div><div class="suit" style="color:${c.color}">${c.suit}</div><div class="art">${c.art}</div>
+<div class="name">${c.name}</div><div class="tag">${c.tag||"&nbsp;"}</div><div class="stats"><span class="atk">⚔ ${c.atk}</span><span class="hp">♥ ${c.hp}</span></div></div>`}
+function render(){$("myLife").textContent=Math.max(0,myLife);$("oppLife").textContent=Math.max(0,oppLife);
+ $("myBar").style.width=Math.max(0,myLife/maxMy*100)+"%";$("oppBar").style.width=Math.max(0,oppLife/maxOpp*100)+"%";
+ $("energy").textContent=energy;$("turn").textContent=turn;$("combo").textContent="×"+combo;
+ $("oppHand").innerHTML=oppHand.map(()=>`<div class="card back">🔥</div>`).join("");
+ $("myHand").innerHTML=myHand.map((c,i)=>cardHTML(c,c.cost<=energy&&!busy,i)).join("");
+ document.querySelectorAll("#myHand .card").forEach(el=>{el.onclick=()=>play(+el.dataset.i);
+  el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();play(+el.dataset.i)}}});}
+function record(){try{const r=JSON.parse(localStorage.getItem("ember-duel-record")||'{"w":0,"l":0}');
+ $("record").textContent=r.w+r.l?`Your record: ${r.w} wins · ${r.l} losses`:"";return r}catch(e){return{w:0,l:0}}}
+function reset(){maxMy=20;maxOpp=DIFF[diff].opp;myLife=maxMy;oppLife=maxOpp;energy=3;turn=1;busy=false;combo=0;
+ myHand=Array.from({length:5},()=>draw(false));oppHand=Array.from({length:5},()=>draw(true));
+ $("arena").innerHTML="";$("log").textContent="Choose a card to clash.";$("end").classList.add("hidden");render()}
+function end(win){const r=record();if(win)r.w++;else r.l++;try{localStorage.setItem("ember-duel-record",JSON.stringify(r))}catch(e){}
+ $("endTitle").textContent=win?"🏆 Victory!":"💀 Defeat";
+ $("endText").textContent=win?`The Ember Warden's flame dies out on turn ${turn} (${DIFF[diff].label}). You win with ${Math.max(0,myLife)} life to spare. Record: ${r.w}W · ${r.l}L`
+  :`Your ember fades on turn ${turn} (${DIFF[diff].label}). The Warden keeps ${Math.max(0,oppLife)} life. Record: ${r.w}W · ${r.l}L — shuffle up and try again.`;
+ $("end").classList.remove("hidden");beep(win?784:196,.35,"triangle",.09);if(win)setTimeout(()=>beep(1047,.4,"triangle",.09),160);
+ if(win){const colors=["#ffd166","#f4845f","#57cc5e","#4cc9f0","#f72585"];
+  for(let i=0;i<80;i++){const d=document.createElement("div");d.className="confetti";d.style.left=Math.random()*100+"vw";d.style.background=colors[i%5];d.style.animationDuration=(1.6+Math.random()*1.8)+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),3800)}}}
+function floatDmg(text,color){const d=document.createElement("div");d.className="dmg";d.textContent=text;d.style.color=color;
+ d.style.left=(42+Math.random()*16)+"vw";d.style.top="42vh";document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
+function play(i){if(busy||!$("title").classList.contains("hidden")||!$("end").classList.contains("hidden"))return;
+ const c=myHand[i];if(!c)return;
+ if(c.cost>energy){$("log").textContent=`Not enough energy for ${c.name} (costs ⚡${c.cost}, you have ⚡${energy}). Pick a cheaper card.`;beep(160,.15,"square",.04);return}
+ busy=true;energy-=c.cost;myHand.splice(i,1);
+ const j=Math.floor(rnd()*oppHand.length),o=oppHand.splice(j,1)[0];
+ $("arena").innerHTML=cardHTML(c,false,0)+`<div style="align-self:center;font-size:30px">⚔️</div>`+cardHTML(o,false,1);
+ let msg,extra="";
+ if(c.atk>o.atk){combo++;const bonus=combo>=2?combo-1:0,d=c.atk-o.atk+bonus;oppLife-=d;
+  msg=`${c.name} (⚔${c.atk}) beats ${o.name} (⚔${o.atk}) — Warden takes ${d} damage${bonus?` (incl. +${bonus} combo)`:""}!`;
+  floatDmg("-"+d,"#ff5a3c");beep(660,.14,"triangle",.08);
+  if(c.suit==="♥"){const h=Math.min(3,maxMy-myLife);myLife+=h;if(h>0)extra=` ♥ You heal ${h}.`}
+  if(c.suit==="♦"){myHand.push(draw(false));extra+=" ♦ You draw an extra card."}}
+ else if(o.atk>c.atk){combo=0;const d=o.atk-c.atk;myLife-=d;
+  msg=`${o.name} (⚔${o.atk}) beats ${c.name} (⚔${c.atk}) — you take ${d} damage!`;
+  floatDmg("-"+d,"#ff8fa3");beep(220,.2,"sawtooth",.05);
+  document.body.classList.add("shake");setTimeout(()=>document.body.classList.remove("shake"),400)}
+ else{msg=`${c.name} and ${o.name} clash evenly at ⚔${c.atk} — no damage.`;beep(440,.12)}
+ $("log").textContent=msg+extra;render();
+ const arenaCards=document.querySelectorAll("#arena .card");if(arenaCards[0])arenaCards[0].classList.add("pop");
+ setTimeout(()=>{if(oppLife<=0)return end(true);if(myLife<=0)return end(false);
+  while(myHand.length<5)myHand.push(draw(false));while(oppHand.length<5)oppHand.push(draw(true));
+  turn++;energy=Math.min(10,energy+2);busy=false;
+  $("log").textContent=msg+extra+" New turn: +2 energy, hands refilled.";render()},1150)}
+document.querySelectorAll("#diff button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#diff button").forEach(x=>x.classList.remove("on"));b.classList.add("on");diff=b.dataset.d;beep(520,.08)});
+$("start").onclick=()=>{$("title").classList.add("hidden");reset();beep(587,.15,"triangle",.07)};
+$("again").onclick=()=>{reset()};
+$("menu").onclick=()=>{$("end").classList.add("hidden");$("title").classList.remove("hidden");record()};
+document.addEventListener("keydown",e=>{const n=parseInt(e.key);if(n>=1&&n<=5)play(n-1)});
+// screenshot modes: ?shot=start|play|win|lose
+const shot=new URLSearchParams(location.search).get("shot");
+record();reset();
+if(shot==="play"||shot==="win"||shot==="lose"){$("title").classList.add("hidden");
+ if(shot==="play"){myLife=14;oppLife=11;energy=5;turn=6;combo=2;
+  $("arena").innerHTML=cardHTML({name:"Ash Dragon",art:"🐉",suit:"♥",color:"#c53030",tag:"heals on win",cost:4,atk:7,hp:6},false,0)+`<div style="align-self:center;font-size:30px">⚔️</div>`+cardHTML({name:"Cinder Fox",art:"🦊",suit:"♠",color:"#2d3748",tag:"",cost:2,atk:4,hp:3},false,1);
+  $("log").textContent="Ash Dragon (⚔7) beats Cinder Fox (⚔4) — Warden takes 4 damage (incl. +1 combo)! ♥ You heal 2.";render()}
+ if(shot==="win"){oppLife=0;myLife=9;turn=9;render();end(true)}
+ if(shot==="lose"){myLife=0;oppLife=7;turn=8;render();end(false)}}
+</script></body></html>
