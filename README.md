@@ -4,40 +4,48 @@
 
 # 🔥 Ember Duel
 
-A tiny original card battler that plays offline in a desktop browser from static files — no build step, no libraries, no network requests.
+An original, pocket-sized card battler. Everything runs from static files
+in a desktop or mobile browser: no build step, no libraries, no network.
 
-Entry for the make.fun bounty **Make the best card game** ($100, 50 places).
+Built for the make.fun bounty
+[Make the best card game](https://make.fun/bounty/best-card-game-20261218-0000)
+($100 USDC, 50 paid places).
 
-## Play
+## Playing
 
-Open `game/index.html` in Chrome (double-click works), or serve it:
-
-```
-node serve.ts        # then open http://localhost:8080
-```
-
-## How it plays
-
-- Title screen with three difficulties (Easy / Normal / Hard) and a persistent win/loss record.
-- Each turn you gain energy (⚡). Play a card by clicking, tapping, or pressing keys 1–5; it clashes with the Ember Warden's hidden card.
-- Higher attack (⚔) wins the clash and deals the difference to the loser's life total. First to 0 life loses.
-- Suit effects: ♥ hearts heal you when they win a clash, ♦ diamonds draw an extra card.
-- Winning streaks build a combo bonus (+1 damage per extra consecutive win).
-- Cards show cost, suit, attack and health; both hands, life bars, energy, turn and combo are always visible.
-- Victory and defeat screens with confetti, floating damage numbers, ember particles and WebAudio blips — all generated in code, no assets.
-- Fully responsive: playable on mobile widths too.
-
-## Layout
+Double-click `game/index.html`, or serve the folder:
 
 ```
-game/index.html   the whole game (single static file)
-screenshots/      title / clash / victory / defeat renders
-main.ts           entry program (Node 22): copies game/ + screenshots/, writes dossier.json
-vendor/makefun-game.ts   make.fun game library, copied from the kit unchanged
-serve.ts          local static server for play-testing
+node serve.ts        # http://localhost:8080
 ```
 
-Verify locally:
+## The duel
+
+- Pick Easy, Normal or Hard on the title screen; your win/loss record is
+  kept between visits.
+- Every turn grants energy (⚡). Click, tap, or press 1–5 to throw a card
+  against the Ember Warden's face-down pick.
+- Attack (⚔) decides the clash: the winner deals the attack difference
+  straight to the loser's life. Drop to zero and the duel ends.
+- ♥ Hearts patch you up when they win; ♦ diamonds pull an extra card.
+- Consecutive wins stack a combo bonus onto your damage.
+- Cost, suit, attack and health sit on every card, while both hands,
+  life bars, energy, turn count and combo stay on screen.
+- Victory and defeat get their own screens, with confetti, floating
+  damage numbers, drifting embers and WebAudio blips — all procedural.
+- Layout adapts down to phone widths.
+
+## Repository map
+
+```
+game/index.html          the complete game, one static file
+screenshots/             title, clash, victory and defeat captures
+main.ts                  packager: stages game/ + screenshots/, writes dossier.json
+vendor/makefun-game.ts   make.fun library, vendored from the kit untouched
+serve.ts                 tiny static server for local play-testing
+```
+
+Sanity-check the packager locally:
 
 ```
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
@@ -45,4 +53,4 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 ## License
 
-MIT — see LICENSE.
+MIT, see LICENSE.
