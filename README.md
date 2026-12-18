@@ -1,3 +1,7 @@
+[![make.fun](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+![rank](https://make.fun/badge/best-card-game-20261218-0000/weijiesu69-coder/ember-duel-card-game/rank.svg)
+![reward](https://make.fun/badge/best-card-game-20261218-0000/weijiesu69-coder/ember-duel-card-game/reward.svg)
+
 # 🔥 Ember Duel
 
 A tiny original card battler that plays offline in a desktop browser from static files — no build step, no libraries, no network requests.
