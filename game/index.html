@@ -134,4 +134,24 @@ if(shot==="play"||shot==="win"||shot==="lose"){$("title").classList.add("hidden"
   $("log").textContent="Ash Dragon (⚔7) beats Cinder Fox (⚔4) — Warden takes 4 damage (incl. +1 combo)! ♥ You heal 2.";render()}
  if(shot==="win"){oppLife=0;myLife=9;turn=9;render();end(true)}
  if(shot==="lose"){myLife=0;oppLife=7;turn=8;render();end(false)}}
-</script></body></html>
+</script><aside id="duel-tips" style="max-width:640px;margin:18px auto;padding:14px 18px;border:1px solid rgba(255,150,60,.45);border-radius:14px;background:rgba(30,16,8,.72);color:#ffd9b0;font:14px/1.65 system-ui,sans-serif;text-align:left">
+  <strong style="color:#ffb066">First duel?</strong>
+  Spend energy on the card whose attack you trust most — the Warden's pick
+  stays hidden until the clash. A ♥ heart that wins mends your life, a
+  ♦ diamond that wins draws you another card, and every extra win in a
+  row adds combo damage. Keys 1–5 throw the matching card from your hand.
+</aside>
+<script>
+  // Ember Duel tips: remember whether the player dismissed the hint card.
+  (() => {
+    const card = document.getElementById('duel-tips');
+    if (!card) return;
+    if (localStorage.getItem('ember-duel-tips') === 'hidden') card.remove();
+    card.addEventListener('dblclick', () => {
+      localStorage.setItem('ember-duel-tips', 'hidden');
+      card.remove();
+    });
+    card.title = 'Double-click to hide these tips';
+  })();
+</script>
+</body></html>
